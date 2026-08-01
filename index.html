@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Đổ đầy chai</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#eae7dd;
+    --void:#0b0c0e;
+    --void-2:#151719;
+    --liquid:#3ddc97;
+    --liquid-2:#1fae74;
+    --glass:#2a2d30;
+    --warn:#ff3b3b;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    background:var(--void);
+    color:var(--ink);
+    font-family:'Comic Neue', cursive, sans-serif;
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+    user-select:none;
+  }
+  body{
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    height:100vh; width:100vw;
+    position:relative;
+  }
+
+  .eyebrow{
+    letter-spacing:.35em;
+    font-size:11px;
+    color:#6b6f73;
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  h1{
+    font-size:20px;
+    font-weight:400;
+    margin:0 0 40px 0;
+    color:var(--ink);
+    text-align:center;
+  }
+  .counter{
+    font-size:13px;
+    color:#6b6f73;
+    margin-top:18px;
+    letter-spacing:.05em;
+  }
+  .counter span{ color:var(--liquid); font-weight:bold; }
+
+  /* --- Bottle --- */
+  .bottle-wrap{
+    cursor:pointer;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    transition:transform .06s ease;
+  }
+  .bottle-wrap:active{ transform:scale(.97); }
+
+  .bottle{
+    width:120px;
+    height:280px;
+    position:relative;
+  }
+  .bottle svg{ position:absolute; top:0; left:0; width:100%; height:100%; }
+
+  .fill-clip{
+    transition: height .18s cubic-bezier(.34,1.56,.64,1);
+  }
+
+  .neck-cap{
+    position:absolute;
+    top:-14px; left:50%;
+    transform:translateX(-50%);
+    width:36px; height:16px;
+    background:#4a4d50;
+    border-radius:3px 3px 0 0;
+    transition: transform .08s ease;
+  }
+  .bottle-wrap:active .neck-cap{ transform:translateX(-50%) translateY(2px); }
+
+  .bubble{
+    position:absolute;
+    border-radius:50%;
+    background:rgba(255,255,255,.35);
+    opacity:0;
+    pointer-events:none;
+  }
+  @keyframes rise{
+    0%{ opacity:0; transform:translateY(0) scale(.5); }
+    20%{ opacity:.8; }
+    100%{ opacity:0; transform:translateY(-140px) scale(1); }
+  }
+
+  .hint{
+    margin-top:26px;
+    font-size:12px;
+    color:#4a4d50;
+    letter-spacing:.05em;
+  }
+
+  /* --- Toast --- */
+  .toast{
+    position:fixed;
+    bottom:40px; left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--glass);
+    color:var(--ink);
+    padding:12px 22px;
+    border-radius:6px;
+    font-size:13px;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .3s ease, transform .3s ease;
+    border:1px solid #3a3d40;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* --- Glitch pre-scare state --- */
+  .glitch body, body.glitching{
+    animation:shake .12s infinite;
+  }
+  @keyframes shake{
+    0%{ transform:translate(0,0); }
+    25%{ transform:translate(-2px,1px); }
+    50%{ transform:translate(2px,-1px); }
+    75%{ transform:translate(-1px,-2px); }
+    100%{ transform:translate(1px,2px); }
+  }
+  body.glitching .bottle-wrap{ filter:hue-rotate(90deg) contrast(1.4); }
+
+  /* --- Scare overlay --- */
+  .scare-overlay{
+    position:fixed; inset:0;
+    background:#000;
+    display:none;
+    align-items:center; justify-content:center;
+    z-index:9999;
+  }
+  .scare-overlay.active{ display:flex; }
+  .scare-overlay video, .scare-overlay .fallback{
+    width:100%; height:100%;
+    object-fit:cover;
+  }
+  .fallback{
+    display:flex; align-items:center; justify-content:center;
+    flex-direction:column;
+    background:radial-gradient(circle at center, #3a0000, #000 70%);
+    animation:flash .1s infinite;
+  }
+  @keyframes flash{
+    0%,100%{ filter:brightness(1); }
+    50%{ filter:brightness(2.2) invert(.1); }
+  }
+  .fallback-face{
+    font-size:min(40vw,320px);
+    line-height:1;
+    filter:drop-shadow(0 0 40px red);
+  }
+</style>
+</head>
+<body>
+
+  <div class="eyebrow">thí nghiệm nhỏ</div>
+  <h1>bấm để đổ đầy chai</h1>
+
+  <div class="bottle-wrap" id="bottleWrap">
+    <div class="bottle" id="bottleContainer">
+      <div class="neck-cap"></div>
+      <svg viewBox="0 0 120 280" id="bottleSvg">
+        <defs>
+          <clipPath id="bottleShape">
+            <path d="M42,4 L78,4 L78,34 Q100,44 100,72 L100,258 Q100,276 82,276 L38,276 Q20,276 20,258 L20,72 Q20,44 42,34 Z"/>
+          </clipPath>
+          <linearGradient id="liquidGrad" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="var(--liquid-2)"/>
+            <stop offset="100%" stop-color="var(--liquid)"/>
+          </linearGradient>
+        </defs>
+
+        <!-- glass outline -->
+        <path d="M42,4 L78,4 L78,34 Q100,44 100,72 L100,258 Q100,276 82,276 L38,276 Q20,276 20,258 L20,72 Q20,44 42,34 Z"
+              fill="var(--glass)" stroke="#3a3d40" stroke-width="2"/>
+
+        <!-- liquid, clipped to bottle shape -->
+        <g clip-path="url(#bottleShape)">
+          <rect id="liquidRect" class="fill-clip" x="0" y="280" width="120" height="0" fill="url(#liquidGrad)"/>
+        </g>
+
+        <!-- glass shine -->
+        <path d="M30,60 L30,250" stroke="rgba(255,255,255,.08)" stroke-width="6" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="counter"><span id="clickNum">0</span> / 20</div>
+  </div>
+
+  <div class="hint">chạm vào chai</div>
+  <div class="toast" id="toast"></div>
+
+  <div class="scare-overlay" id="scareOverlay">
+    <video id="scareVideo" autoplay playsinline>
+      <source src="scare.mp4" type="video/mp4">
+    </video>
+    <div class="fallback" id="fallback" style="display:none;">
+      <div class="fallback-face">👁️</div>
+    </div>
+  </div>
+
+<script>
+  const CLICKS_NEEDED = 20;
+  let clicks = 0;
+  let round = 1; // round 1 = harmless, round 2 = scare
+
+  const wrap = document.getElementById('bottleWrap');
+  const liquidRect = document.getElementById('liquidRect');
+  const clickNum = document.getElementById('clickNum');
+  const toast = document.getElementById('toast');
+  const scareOverlay = document.getElementById('scareOverlay');
+  const scareVideo = document.getElementById('scareVideo');
+  const fallback = document.getElementById('fallback');
+  const bottleContainer = document.getElementById('bottleContainer');
+
+  const BOTTLE_H = 280;
+  const BOTTLE_TOP = 4; // svg y where bottle visually starts
+
+  function showToast(msg, ms=1800){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(()=> toast.classList.remove('show'), ms);
+  }
+
+  function setFill(pct){
+    const h = (BOTTLE_H) * pct;
+    liquidRect.setAttribute('height', h);
+    liquidRect.setAttribute('y', BOTTLE_H - h);
+  }
+
+  function spawnBubble(){
+    const b = document.createElement('div');
+    const size = 4 + Math.random()*6;
+    b.className = 'bubble';
+    b.style.width = size+'px';
+    b.style.height = size+'px';
+    b.style.left = (30 + Math.random()*60)+'px';
+    b.style.bottom = '10px';
+    b.style.animation = 'rise ' + (0.6 + Math.random()*0.4) + 's ease-out forwards';
+    bottleContainer.appendChild(b);
+    setTimeout(()=> b.remove(), 1200);
+  }
+
+  function reset(){
+    clicks = 0;
+    clickNum.textContent = '0';
+    setFill(0);
+  }
+
+  const STAND_TIME_MS = 2000; // im lặng đứng yên 2 giây, không hiệu ứng báo trước
+
+  function triggerScare(){
+    // no glitch, no toast — just silence, then straight to the scare
+    setTimeout(()=>{
+      scareOverlay.classList.add('active');
+
+      // try to play video; if it fails (missing file), fall back to CSS scare
+      scareVideo.currentTime = 0;
+      scareVideo.volume = 1;
+      const playPromise = scareVideo.play();
+      if (playPromise !== undefined){
+        playPromise.catch(()=>{
+          scareVideo.style.display = 'none';
+          fallback.style.display = 'flex';
+          try{
+            const ctx = new (window.AudioContext||window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.value = 90;
+            gain.gain.setValueAtTime(0.5, ctx.currentTime);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.9);
+          }catch(e){}
+        });
+      }
+
+      if (navigator.vibrate) navigator.vibrate([80,40,200]);
+
+      scareVideo.onended = closeScare;
+      // safety auto-close in case video/fallback runs long
+      setTimeout(closeScare, 6000);
+    }, STAND_TIME_MS);
+  }
+
+  function closeScare(){
+    scareOverlay.classList.remove('active');
+    scareVideo.pause();
+    scareVideo.style.display = '';
+    fallback.style.display = 'none';
+    reset();
+    round = 1; // back to harmless
+    showToast('may quá, chỉ là thí nghiệm thôi 🙂');
+  }
+
+  wrap.addEventListener('click', ()=>{
+    if (scareOverlay.classList.contains('active')) return;
+    if (clicks >= CLICKS_NEEDED) return;
+
+    clicks++;
+    clickNum.textContent = clicks;
+    setFill(clicks / CLICKS_NEEDED);
+    spawnBubble();
+
+    if (clicks >= CLICKS_NEEDED){
+      if (round === 1){
+        setTimeout(()=>{
+          showToast('đầy rồi! đổ lại thử xem 👀');
+          reset();
+          round = 2;
+        }, 300);
+      } else {
+        setTimeout(triggerScare, 300);
+      }
+    }
+  });
+
+  // click anywhere on overlay dismisses scare early
+  scareOverlay.addEventListener('click', closeScare);
+</script>
+</body>
+</html>
